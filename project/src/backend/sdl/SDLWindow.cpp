@@ -287,7 +287,11 @@ namespace lime
 
 				// Setup Platform/Renderer backends
 				ImGui_ImplSDL3_InitForOpenGL(sdlWindow, context);
+#if defined(ANDROID) || defined(IPHONE) || defined(APPLETV)
+				ImGui_ImplOpenGL3_Init("#version 300 es");
+#else
 				ImGui_ImplOpenGL3_Init("#version 150");
+#endif
 			}
 #endif
 
