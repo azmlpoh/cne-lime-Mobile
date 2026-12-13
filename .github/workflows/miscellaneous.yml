@@ -10,7 +10,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6.0.2
         with:
-          submodules: true
+          submodules: recursive
 
       - name: Setup Haxe
         uses: krdlab/setup-haxe@master
@@ -19,10 +19,6 @@ jobs:
 
       - name: Set HAXEPATH
         run: echo "HAXEPATH=$HAXE_STD_PATH/.." >> $GITHUB_ENV
-
-      - name: Install Packages
-        run: |
-          sudo apt-get install g++ g++-multilib gcc-multilib
 
       - name: Install Haxe dependencies
         run: |
