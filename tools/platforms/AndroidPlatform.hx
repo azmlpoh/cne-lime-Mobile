@@ -70,6 +70,8 @@ class AndroidPlatform extends PlatformTarget
 		var hxml = targetDirectory + "/haxe/" + buildType + ".hxml";
 		var sourceSet = destination + "/app/src/main";
 
+		applyArchitectureFlags();
+
 		var hasARM64 = ArrayTools.containsValue(project.architectures, Architecture.ARM64);
 		var hasARMV7 = ArrayTools.containsValue(project.architectures, Architecture.ARMV7);
 		var hasX64 = ArrayTools.containsValue(project.architectures, Architecture.X64);
@@ -307,8 +309,22 @@ class AndroidPlatform extends PlatformTarget
 		deviceID = AndroidHelper.install(project, packagePath, deviceID, targetFlags.exists("bundle"));
 	}
 
+	private function applyArchitectureFlags():Void
+	{
+		if (project.targetFlags.exists("ONLY_ARMV7"))
+			project.architectures = [Architecture.ARMV7];
+		else if (project.targetFlags.exists("ONLY_ARM64"))
+			project.architectures = [Architecture.ARM64];
+		else if (project.targetFlags.exists("ONLY_X86"))
+			project.architectures = [Architecture.X86];
+		else if (project.targetFlags.exists("ONLY_X86_64"))
+			project.architectures = [Architecture.X64];
+	}
+
 	public override function rebuild():Void
 	{
+		applyArchitectureFlags();
+
 		var arm64 = ArrayTools.containsValue(project.architectures, Architecture.ARM64);
 		var armv7 = ArrayTools.containsValue(project.architectures, Architecture.ARMV7);
 		var x64 = ArrayTools.containsValue(project.architectures, Architecture.X64);
