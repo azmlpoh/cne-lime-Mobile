@@ -150,7 +150,7 @@
 
 		<section if="LIME_LZMA">
 
-			<compilerflag value="-I${NATIVE_TOOLKIT_PATH}/lzma/src" />
+			<compilerflag value="-I${NATIVE_TOOLKIT_PATH}/lzma" />
 			<compilerflag value="-DLIME_LZMA" />
 
 			<file name="src/utils/compress/LZMA.cpp" />
@@ -527,7 +527,6 @@
 				<lib name="-lm" />
 				<lib name="-lEGL" />
 				<lib name="-lGLESv2" />
-				<lib name="-lGLESv3" />
 				<lib name="-lOpenSLES" />
 
 			</section>

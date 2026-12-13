@@ -92,7 +92,7 @@ class AssetLibrary
 				{
 					var libraryClass = Type.resolveClass(manifest.libraryType);
 
-					if (libraryClass != null)
+					if (__isAssetLibrary(libraryClass))
 					{
 						library = Type.createInstance(libraryClass, manifest.libraryArgs);
 					}
@@ -131,7 +131,7 @@ class AssetLibrary
 		{
 			var libraryClass = Type.resolveClass(manifest.libraryType);
 
-			if (libraryClass != null)
+			if (__isAssetLibrary(libraryClass))
 			{
 				library = Type.createInstance(libraryClass, manifest.libraryArgs);
 			}
@@ -507,7 +507,14 @@ class AssetLibrary
 		}
 		else
 		{
-			return Bytes.loadFromFile(getPath(id));
+			var future = Bytes.loadFromFile(getPath(id));
+			#if (html5 && js)
+			future.onComplete(function(bytes)
+			{
+				cachedBytes.set(id, bytes);
+			});
+			#end
+			return future;
 		}
 	}
 
@@ -606,7 +613,14 @@ class AssetLibrary
 		}
 		else
 		{
-			return Image.loadFromFile(getPath(id));
+			var future = Image.loadFromFile(getPath(id));
+			#if (html5 && js)
+			future.onComplete(function(image)
+			{
+				cachedImages.set(id, image);
+			});
+			#end
+			return future;
 		}
 	}
 
@@ -627,7 +641,15 @@ class AssetLibrary
 		}
 		else
 		{
-			return new HTTPRequest<String>().load(getPath(id));
+			var request = new HTTPRequest<String>();
+			var future = request.load(getPath(id));
+			#if (html5 && js)
+			future.onComplete(function(text)
+			{
+				cachedText.set(id, text);
+			});
+			#end
+			return future;
 		}
 	}
 
@@ -852,6 +874,19 @@ class AssetLibrary
 				bytesTotal += sizes.get(id);
 			}
 		}
+	}
+
+	@:noCompletion private static function __isAssetLibrary(cls:Class<Dynamic>):Bool
+	{
+		while (cls != null)
+		{
+			if (cls == AssetLibrary)
+				return true;
+
+			cls = Type.getSuperClass(cls);
+		}
+
+		return false;
 	}
 
 	@:noCompletion private function __resolvePath(path:String):String

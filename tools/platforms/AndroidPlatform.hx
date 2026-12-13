@@ -6,6 +6,7 @@ import hxp.HXML;
 import hxp.Log;
 import hxp.Path;
 import hxp.System;
+
 import lime.tools.AndroidHelper;
 import lime.tools.Architecture;
 import lime.tools.AssetHelper;
@@ -19,6 +20,7 @@ import lime.tools.IconHelper;
 import lime.tools.Orientation;
 import lime.tools.PlatformTarget;
 import lime.tools.ProjectHelper;
+
 import sys.io.File;
 import sys.FileSystem;
 
@@ -70,8 +72,6 @@ class AndroidPlatform extends PlatformTarget
 		var hxml = targetDirectory + "/haxe/" + buildType + ".hxml";
 		var sourceSet = destination + "/app/src/main";
 
-		applyArchitectureFlags();
-
 		var hasARM64 = ArrayTools.containsValue(project.architectures, Architecture.ARM64);
 		var hasARMV7 = ArrayTools.containsValue(project.architectures, Architecture.ARMV7);
 		var hasX64 = ArrayTools.containsValue(project.architectures, Architecture.X64);
@@ -79,10 +79,14 @@ class AndroidPlatform extends PlatformTarget
 
 		var architectures:Array<Architecture> = [];
 
-		if (hasARM64) architectures.push(Architecture.ARM64);
-		if (hasARMV7) architectures.push(Architecture.ARMV7);
-		if (hasX64) architectures.push(Architecture.X64);
-		if (hasX86) architectures.push(Architecture.X86);
+		if (hasARM64)
+			architectures.push(Architecture.ARM64);
+		if (hasARMV7)
+			architectures.push(Architecture.ARMV7);
+		if (hasX64)
+			architectures.push(Architecture.X64);
+		if (hasX86)
+			architectures.push(Architecture.X86);
 
 		if (architectures.length == 0)
 		{
@@ -96,8 +100,20 @@ class AndroidPlatform extends PlatformTarget
 		for (architecture in architectures)
 		{
 			var minSDKVer = project.config.getInt("android.minimum-sdk-version", 28);
-			var haxeParams = [hxml, "-D", "android", "-D", 'HXCPP_ANDROID_PLATFORM=$minSDKVer', "-D", 'PLATFORM=android-$minSDKVer'];
-			var cppParams = ["-Dandroid", '-DHXCPP_ANDROID_PLATFORM=$minSDKVer', '-DPLATFORM=android-$minSDKVer'];
+			var haxeParams = [
+				hxml,
+				"-D",
+				"android",
+				"-D",
+				'HXCPP_ANDROID_PLATFORM=$minSDKVer',
+				"-D",
+				'PLATFORM=android-$minSDKVer'
+			];
+			var cppParams = [
+				"-Dandroid",
+				'-DHXCPP_ANDROID_PLATFORM=$minSDKVer',
+				'-DPLATFORM=android-$minSDKVer'
+			];
 			var path = sourceSet + "/jniLibs/";
 			var suffix = ".so";
 
@@ -141,7 +157,8 @@ class AndroidPlatform extends PlatformTarget
 
 			System.runCommand("", "haxe", haxeParams);
 
-			if (noOutput) continue;
+			if (noOutput)
+				continue;
 
 			CPPHelper.compile(project, targetDirectory + "/obj", cppParams);
 
@@ -180,7 +197,8 @@ class AndroidPlatform extends PlatformTarget
 			}
 		}
 
-		if (noOutput) return;
+		if (noOutput)
+			return;
 
 		AndroidHelper.build(project, destination);
 	}
@@ -216,11 +234,13 @@ class AndroidPlatform extends PlatformTarget
 			{
 				if (targetFlags.exists("bundle"))
 				{
-					outputDirectory = Path.combine(FileSystem.fullPath(targetDirectory), Path.combine(project.config.getString("android.gradle-project-directory", "bin"), "app/build/outputs/bundle"));
+					outputDirectory = Path.combine(FileSystem.fullPath(targetDirectory),
+						Path.combine(project.config.getString("android.gradle-project-directory", "bin"), "app/build/outputs/bundle"));
 				}
 				else
 				{
-					outputDirectory = Path.combine(FileSystem.fullPath(targetDirectory), Path.combine(project.config.getString("android.gradle-project-directory", "bin"), "app/build/outputs/apk"));
+					outputDirectory = Path.combine(FileSystem.fullPath(targetDirectory),
+						Path.combine(project.config.getString("android.gradle-project-directory", "bin"), "app/build/outputs/apk"));
 				}
 			}
 
@@ -240,7 +260,8 @@ class AndroidPlatform extends PlatformTarget
 		// modified more recently than the .hxml, then the .hxml cannot be
 		// considered valid anymore. it may cause errors in editors like vscode.
 		if (FileSystem.exists(path)
-			&& (project.projectFilePath == null || !FileSystem.exists(project.projectFilePath)
+			&& (project.projectFilePath == null
+				|| !FileSystem.exists(project.projectFilePath)
 				|| (FileSystem.stat(path).mtime.getTime() > FileSystem.stat(project.projectFilePath).mtime.getTime())))
 		{
 			return File.getContent(path);
@@ -296,11 +317,13 @@ class AndroidPlatform extends PlatformTarget
 		{
 			if (targetFlags.exists("bundle"))
 			{
-				outputDirectory = Path.combine(FileSystem.fullPath(targetDirectory), Path.combine(project.config.getString("android.gradle-project-directory", "bin"), "app/build/outputs/bundle/" + build));
+				outputDirectory = Path.combine(FileSystem.fullPath(targetDirectory),
+					Path.combine(project.config.getString("android.gradle-project-directory", "bin"), "app/build/outputs/bundle/" + build));
 			}
 			else
 			{
-				outputDirectory = Path.combine(FileSystem.fullPath(targetDirectory), Path.combine(project.config.getString("android.gradle-project-directory", "bin"), "app/build/outputs/apk/" + build));
+				outputDirectory = Path.combine(FileSystem.fullPath(targetDirectory),
+					Path.combine(project.config.getString("android.gradle-project-directory", "bin"), "app/build/outputs/apk/" + build));
 			}
 		}
 
@@ -309,22 +332,8 @@ class AndroidPlatform extends PlatformTarget
 		deviceID = AndroidHelper.install(project, packagePath, deviceID, targetFlags.exists("bundle"));
 	}
 
-	private function applyArchitectureFlags():Void
-	{
-		if (project.targetFlags.exists("ONLY_ARMV7"))
-			project.architectures = [Architecture.ARMV7];
-		else if (project.targetFlags.exists("ONLY_ARM64"))
-			project.architectures = [Architecture.ARM64];
-		else if (project.targetFlags.exists("ONLY_X86"))
-			project.architectures = [Architecture.X86];
-		else if (project.targetFlags.exists("ONLY_X86_64"))
-			project.architectures = [Architecture.X64];
-	}
-
 	public override function rebuild():Void
 	{
-		applyArchitectureFlags();
-
 		var arm64 = ArrayTools.containsValue(project.architectures, Architecture.ARM64);
 		var armv7 = ArrayTools.containsValue(project.architectures, Architecture.ARMV7);
 		var x64 = ArrayTools.containsValue(project.architectures, Architecture.X64);
@@ -336,10 +345,14 @@ class AndroidPlatform extends PlatformTarget
 
 		var commands:Array<Array<String>> = [];
 
-		if (arm64) commands.push(["-Dandroid", "-DHXCPP_ARM64", platformDefine, platformNumberDefine]);
-		if (armv7) commands.push(["-Dandroid", "-DHXCPP_ARMV7", platformDefine, platformNumberDefine]);
-		if (x64) commands.push(["-Dandroid", "-DHXCPP_X86_64", platformDefine, platformNumberDefine]);
-		if (x86) commands.push(["-Dandroid", "-DHXCPP_X86", platformDefine, platformNumberDefine]);
+		if (arm64)
+			commands.push(["-Dandroid", "-DHXCPP_ARM64", platformDefine, platformNumberDefine]);
+		if (armv7)
+			commands.push(["-Dandroid", "-DHXCPP_ARMV7", platformDefine, platformNumberDefine]);
+		if (x64)
+			commands.push(["-Dandroid", "-DHXCPP_X86_64", platformDefine, platformNumberDefine]);
+		if (x86)
+			commands.push(["-Dandroid", "-DHXCPP_X86", platformDefine, platformNumberDefine]);
 
 		CPPHelper.rebuild(project, commands);
 	}
@@ -398,7 +411,13 @@ class AndroidPlatform extends PlatformTarget
 
 					var padContext:Dynamic = {};
 					padContext.ANDROID_PLAY_ASSETS_DELIVERY_PACK = asset.deliveryPackName;
-					System.copyFileTemplate(project.templatePaths, "android/asset-pack/build.gradle", targetDirectory + "/" + gradleProject + "/" + asset.deliveryPackName + "/build.gradle", padContext);
+					System.copyFileTemplate(project.templatePaths, "android/asset-pack/build.gradle",
+						targetDirectory
+						+ "/"
+						+ gradleProject
+						+ "/"
+						+ asset.deliveryPackName
+						+ "/build.gradle", padContext);
 
 					context.ANDROID_PLAY_ASSETS_DELIVERY_PACKS.push(asset.deliveryPackName);
 				}
@@ -441,8 +460,18 @@ class AndroidPlatform extends PlatformTarget
 			"android:label": project.meta.title,
 			"android:resizeableActivity": project.window.resizable,
 			"android:configChanges": project.config.getArrayString("android.configChanges",
-				["layoutDirection", "locale", "orientation", "uiMode", "screenLayout", "screenSize", "smallestScreenSize", "keyboard", "keyboardHidden", "navigation"])
-				.join("|"),
+				[
+					"layoutDirection",
+					"locale",
+					"orientation",
+					"uiMode",
+					"screenLayout",
+					"screenSize",
+					"smallestScreenSize",
+					"keyboard",
+					"keyboardHidden",
+					"navigation"
+				]).join("|"),
 			"android:screenOrientation": project.window.orientation == PORTRAIT ? "sensorPortrait" : (project.window.orientation == LANDSCAPE ? "sensorLandscape" : null)
 		});
 		context.ANDROID_ACTIVITY_CHILDREN = project.config.get("android.activity").xmlChildren;
@@ -452,7 +481,8 @@ class AndroidPlatform extends PlatformTarget
 		{
 			var command = #if lime "lime" #else "hxp" #end;
 			var toolsBase = Type.resolveClass("CommandLineTools");
-			if (toolsBase != null) command = Reflect.field(toolsBase, "commandName");
+			if (toolsBase != null)
+				command = Reflect.field(toolsBase, "commandName");
 
 			Log.error("You must define ANDROID_SDK and ANDROID_NDK_ROOT to target Android, please run '" + command + " setup android' first");
 			Sys.exit(1);
@@ -520,16 +550,17 @@ class AndroidPlatform extends PlatformTarget
 					}
 				}
 			}
-			catch (e:Dynamic)
-			{
-			}
+			catch (e:Dynamic) {}
 		}
 
-		if (Reflect.hasField(context, "KEY_STORE")) context.KEY_STORE = StringTools.replace(context.KEY_STORE, "\\", "\\\\");
-		if (Reflect.hasField(context, "KEY_STORE_ALIAS")) context.KEY_STORE_ALIAS = StringTools.replace(context.KEY_STORE_ALIAS, "\\", "\\\\");
-		if (Reflect.hasField(context, "KEY_STORE_PASSWORD")) context.KEY_STORE_PASSWORD = StringTools.replace(context.KEY_STORE_PASSWORD, "\\", "\\\\");
-		if (Reflect.hasField(context,
-			"KEY_STORE_ALIAS_PASSWORD")) context.KEY_STORE_ALIAS_PASSWORD = StringTools.replace(context.KEY_STORE_ALIAS_PASSWORD, "\\", "\\\\");
+		if (Reflect.hasField(context, "KEY_STORE"))
+			context.KEY_STORE = StringTools.replace(context.KEY_STORE, "\\", "\\\\");
+		if (Reflect.hasField(context, "KEY_STORE_ALIAS"))
+			context.KEY_STORE_ALIAS = StringTools.replace(context.KEY_STORE_ALIAS, "\\", "\\\\");
+		if (Reflect.hasField(context, "KEY_STORE_PASSWORD"))
+			context.KEY_STORE_PASSWORD = StringTools.replace(context.KEY_STORE_PASSWORD, "\\", "\\\\");
+		if (Reflect.hasField(context, "KEY_STORE_ALIAS_PASSWORD"))
+			context.KEY_STORE_ALIAS_PASSWORD = StringTools.replace(context.KEY_STORE_ALIAS_PASSWORD, "\\", "\\\\");
 
 		context.ANDROID_LIBRARY_PROJECTS = [];
 		context.ANDROID_LIBRARY_DEPENDENCIES = [];
@@ -542,12 +573,11 @@ class AndroidPlatform extends PlatformTarget
 				&& (FileSystem.exists(Path.combine(dependency.path, "project.properties"))
 					|| FileSystem.exists(Path.combine(dependency.path, "build.gradle"))))
 			{
-				context.ANDROID_LIBRARY_PROJECTS.push(
-					{
-						name: dependency.name,
-						path: "deps/" + dependency.name,
-						source: dependency.path
-					});
+				context.ANDROID_LIBRARY_PROJECTS.push({
+					name: dependency.name,
+					path: "deps/" + dependency.name,
+					source: dependency.path
+				});
 			}
 			else if (dependency.name != "")
 			{
@@ -687,7 +717,9 @@ class AndroidPlatform extends PlatformTarget
 				}
 				else
 				{
-					var path = Path.combine(asset.deliveryPackName != '' ? (outputDirectory + "/" + asset.deliveryPackName + "/src/main/assets/") : assetDirectory, asset.targetPath);
+					var path = Path.combine(asset.deliveryPackName != '' ? (outputDirectory + "/" + asset.deliveryPackName +
+						"/src/main/assets/") : assetDirectory,
+						asset.targetPath);
 					System.mkdir(Path.directory(path));
 					AssetHelper.copyAssetIfNewer(asset, path);
 				}
