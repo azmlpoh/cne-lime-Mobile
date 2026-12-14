@@ -1,14 +1,12 @@
 package;
 
 import haxe.io.Eof;
-
 import hxp.Haxelib;
 import hxp.HXML;
 import hxp.Log;
 import hxp.Path;
 import hxp.NDLL;
 import hxp.System;
-
 import lime.tools.Architecture;
 import lime.tools.AssetHelper;
 import lime.tools.AssetType;
@@ -23,7 +21,6 @@ import lime.tools.Orientation;
 import lime.tools.Platform;
 import lime.tools.PlatformTarget;
 import lime.tools.ProjectHelper;
-
 import sys.io.File;
 import sys.io.Process;
 import sys.FileSystem;
@@ -43,10 +40,65 @@ class MacPlatform extends PlatformTarget
 	{
 		super(command, _project, targetFlags);
 
-		var defaults:HXProject = createDefaultProject();
+		var defaults = new HXProject();
+
+		defaults.meta =
+			{
+				title: "MyApplication",
+				description: "",
+				packageName: "com.example.myapp",
+				version: "1.0.0",
+				company: "",
+				companyUrl: "",
+				buildNumber: null,
+				companyId: ""
+			};
+
+		defaults.app =
+			{
+				main: "Main",
+				file: "MyApplication",
+				path: "bin",
+				preloader: "",
+				url: "",
+				init: null
+			};
+
+		defaults.window =
+			{
+				width: 800,
+				height: 600,
+				parameters: "{}",
+				background: 0xFFFFFF,
+				fps: 60,
+				hardware: true,
+				display: 0,
+				resizable: true,
+				transparent: false,
+				borderless: false,
+				orientation: Orientation.AUTO,
+				vsync: false,
+				fullscreen: false,
+				allowHighDPI: false,
+				alwaysOnTop: false,
+				antialiasing: 0,
+				allowShaders: true,
+				requireShaders: false,
+				depthBuffer: true,
+				stencilBuffer: true,
+				colorDepth: 32,
+				maximized: false,
+				minimized: false,
+				hidden: false,
+				title: ""
+			};
+
+		for (i in 1...project.windows.length)
+		{
+			defaults.windows.push(defaults.window);
+		}
 
 		defaults.merge(project);
-
 		project = defaults;
 
 		for (excludeArchitecture in project.excludeArchitectures)
@@ -55,7 +107,6 @@ class MacPlatform extends PlatformTarget
 		}
 
 		targetArchitecture = System.hostArchitecture;
-
 		for (architecture in project.architectures)
 		{
 			if (architecture.isARM() || architecture.isX())
@@ -115,11 +166,7 @@ class MacPlatform extends PlatformTarget
 			}
 			else
 			{
-				copyIfNewer(Path.combine(dependency.path, "Mac" + dirSuffix + "/" + dependency.name + ".dylib"),
-					executableDirectory
-					+ "/"
-					+ dependency.name
-					+ ".dylib");
+				copyIfNewer(Path.combine(dependency.path, "Mac" + dirSuffix + "/" + dependency.name + ".dylib"), executableDirectory + "/" + dependency.name + ".dylib");
 			}
 		}
 
@@ -139,8 +186,7 @@ class MacPlatform extends PlatformTarget
 		{
 			System.runCommand("", "haxe", [hxml]);
 
-			if (noOutput)
-				return;
+			if (noOutput) return;
 
 			// ensure that the shell script is replaced by the template executable
 			System.deleteFile(executablePath);
@@ -156,19 +202,7 @@ class MacPlatform extends PlatformTarget
 				// compiler command with the `arch -x86_64` command.
 				// if we ever support ARM or Universal binaries, this will
 				// need to be handled differently.
-				var command = [
-					"arch",
-					"-x86_64",
-					compiler,
-					"-O3",
-					"-o",
-					executablePath,
-					"-std=c11",
-					"-Wl,-rpath,@executable_path",
-					"-I",
-					Path.combine(targetDirectory, "obj"),
-					Path.combine(targetDirectory, "obj/ApplicationMain.c")
-				];
+				var command = ["arch", "-x86_64", compiler, "-O3", "-o", executablePath, "-std=c11", "-Wl,-rpath,@executable_path", "-I", Path.combine(targetDirectory, "obj"), Path.combine(targetDirectory, "obj/ApplicationMain.c")];
 				for (file in System.readDirectory(executableDirectory))
 				{
 					switch Path.extension(file)
@@ -189,12 +223,7 @@ class MacPlatform extends PlatformTarget
 							// when launched inside an .app file, the executable
 							// can't find the library files unless we tell
 							// it to search specifically from @executable_path
-							System.runCommand("", "install_name_tool", [
-								"-change",
-								Path.withoutDirectory(file),
-								"@executable_path/" + Path.withoutDirectory(file),
-								executablePath
-							]);
+							System.runCommand("", "install_name_tool", ["-change", Path.withoutDirectory(file), "@executable_path/" + Path.withoutDirectory(file), executablePath]);
 						default:
 					}
 				}
@@ -239,8 +268,7 @@ class MacPlatform extends PlatformTarget
 
 			System.runCommand("", "haxe", haxeArgs);
 
-			if (noOutput)
-				return;
+			if (noOutput) return;
 
 			CPPHelper.compile(project, targetDirectory + "/obj", flags);
 
@@ -277,6 +305,7 @@ class MacPlatform extends PlatformTarget
 		context.NODE_FILE = executableDirectory + "/ApplicationMain.js";
 		context.HL_FILE = targetDirectory + "/obj/ApplicationMain" + (project.defines.exists("hlc") ? ".c" : ".hl");
 		context.CPP_DIR = targetDirectory + "/obj/";
+		context.BUILD_DIR = project.app.path + "/mac" + dirSuffix.toLowerCase();
 
 		return context;
 	}
@@ -289,8 +318,7 @@ class MacPlatform extends PlatformTarget
 		// modified more recently than the .hxml, then the .hxml cannot be
 		// considered valid anymore. it may cause errors in editors like vscode.
 		if (FileSystem.exists(path)
-			&& (project.projectFilePath == null
-				|| !FileSystem.exists(project.projectFilePath)
+			&& (project.projectFilePath == null || !FileSystem.exists(project.projectFilePath)
 				|| (FileSystem.stat(path).mtime.getTime() > FileSystem.stat(project.projectFilePath).mtime.getTime())))
 		{
 			return File.getContent(path);
@@ -405,52 +433,18 @@ class MacPlatform extends PlatformTarget
 
 		ProjectHelper.recursiveSmartCopyTemplate(project, "haxe", targetDirectory + "/haxe", context);
 		ProjectHelper.recursiveSmartCopyTemplate(project, targetType + "/hxml", targetDirectory + "/haxe", context);
-		ProjectHelper.recursiveSmartCopyTemplate(project, "mac/template", targetDirectory + "/bin", context, true, false);
-
-		if ((project.adaptiveIcon != null && project.adaptiveIcon.iconComposerFile) && System.hostPlatform == MAC)
-		{
-			var bundleIconName = new Path(project.adaptiveIcon.path).file;
-
-			System.runProcess("", "xcrun", [
-				"actool",
-				project.adaptiveIcon.path,
-				"--compile",
-				contentDirectory,
-				"--app-icon",
-				bundleIconName,
-				"--include-all-app-icons",
-				"--output-partial-info-plist",
-				"/dev/null",
-				"--minimum-deployment-target",
-				"11.0",
-				"--platform",
-				"macosx",
-				"--target-device",
-				"mac",
-			], false, false);
-
-			context.APP_BUNDLE_ICON_NAME = bundleIconName;
-		}
-		else
-		{
-			var icons = project.icons;
-
-			if (icons.length == 0)
-			{
-				icons = [new Icon(System.findTemplate(project.templatePaths, "default/icon.svg"))];
-			}
-
-			IconHelper.createMacIcon(icons, Path.combine(contentDirectory, "icon.icns"));
-
-			context.APP_BUNDLE_ICON_NAME = "icon";
-		}
 
 		System.copyFileTemplate(project.templatePaths, "mac/Info.plist", targetDirectory + "/bin/" + project.app.file + ".app/Contents/Info.plist", context);
-		System.copyFileTemplate(project.templatePaths, "mac/Entitlements.plist",
-			targetDirectory
-			+ "/bin/"
-			+ project.app.file
-			+ ".app/Contents/Entitlements.plist", context);
+		System.copyFileTemplate(project.templatePaths, "mac/Entitlements.plist", targetDirectory + "/bin/" + project.app.file + ".app/Contents/Entitlements.plist", context);
+
+		var icons = project.icons;
+
+		if (icons.length == 0)
+		{
+			icons = [new Icon(System.findTemplate(project.templatePaths, "default/icon.svg"))];
+		}
+
+		context.HAS_ICON = IconHelper.createMacIcon(icons, Path.combine(contentDirectory, "icon.icns"));
 
 		copyProjectAssets(targetDirectory, contentDirectory);
 	}
@@ -504,7 +498,10 @@ class MacPlatform extends PlatformTarget
 
 		// these are the known directories where Homebrew installs its dependencies
 		// we may need to add more in the future, but this seems to be enough for now
-		var homebrewDirs = ["/usr/local/opt/", "/usr/local/Cellar/"];
+		var homebrewDirs = [
+			"/usr/local/opt/",
+			"/usr/local/Cellar/"
+		];
 
 		// first, collect all executables, hdlls, and dylibs that were built
 		// by BuildHashlink.xml
@@ -569,10 +566,7 @@ class MacPlatform extends PlatformTarget
 								continue;
 							}
 						}
-						if (Lambda.exists(homebrewDirs, function(dirPath:String):Bool
-						{
-							return StringTools.startsWith(resolvedLibPath, dirPath);
-						}))
+						if (Lambda.exists(homebrewDirs, function(dirPath:String):Bool { return StringTools.startsWith(resolvedLibPath, dirPath); }))
 						{
 							homebrewDependencyPaths.push(libPath);
 							pathsToSearchForHomebrewDependencies.push(resolvedLibPath);
